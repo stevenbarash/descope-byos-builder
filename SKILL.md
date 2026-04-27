@@ -21,9 +21,20 @@ Translate **Descope flow JSON exports** into working React BYOS screens that cal
 
 **Ground every BYOS component in the exported flow JSON.** Do not guess interaction IDs, output key names, or screen names. Every failure in the catalog starts with someone making up a value that looked reasonable.
 
+## Inputs Required (Ask the User First)
+
+This skill cannot fetch flows from the Descope console — the agent has no console access. **Before doing any work, ask the user to provide:**
+
+1. **Flow JSON files** — exported from Descope console for the main flow AND every subflow it invokes (LoadSubflow `arguments.flowId`), including post-auth promotion subflows (e.g. `add-passkeys`). Accept either file paths or pasted JSON.
+2. **Project ID** + **base URL** (if not already configured) — needed for the `AuthProvider` / SDK init.
+3. **Mount point** in the React app — file/component where `<FlowOrByos>` should render.
+4. **Existing BYOS code** (if modifying) — paths to current screen components and screen map.
+
+If the user only provides the main flow JSON, **stop and ask for subflows** before generating components — missing subflow JSONs is the #1 cause of `[byos] no handler for screen "..."` runtime errors.
+
 ## Workflow
 
-1. **Export flow JSONs from Descope console.** Export the **main** flow AND every subflow it invokes (LoadSubflow actions with `arguments.flowId`). This includes **post-auth promotion subflows** that run AFTER a `logged-in` action (e.g. `add-passkeys`) — easy to miss because the user is already authenticated by then. Missing subflow JSONs → undiscovered screens → `[byos] no handler for screen …` at runtime.
+1. **Collect flow JSONs from the user.** Agent cannot reach the Descope console — user must export and paste/path them in. Need the **main** flow AND every subflow it invokes (LoadSubflow actions with `arguments.flowId`). This includes **post-auth promotion subflows** that run AFTER a `logged-in` action (e.g. `add-passkeys`) — easy to miss because the user is already authenticated by then. If only the main flow was provided, **scan it for `LoadSubflow` actions and ask the user to export each one** before proceeding. Missing subflow JSONs → undiscovered screens → `[byos] no handler for screen …` at runtime.
 
 2. **Parse with `parse-flow.mjs`** (in this directory). Run `node parse-flow.mjs <path/to/flow.json>` — it prints every screen task with `screenName`, `allInputKeys`, `contextKeys`, next-rules (interactionId → taskId), UI node summaries (input `name` attrs, button labels), and subflow invocations.
 
